@@ -36,20 +36,21 @@ button{font-family:var(--sans)}
 .export-menu button:hover{background:var(--paper-2)}
 
 /* canvas */
-.stage{position:relative;flex:1 1 auto;min-height:0;background:
-  radial-gradient(1100px 600px at 78% -10%,rgba(228,87,46,.08),transparent 60%),
-  radial-gradient(900px 700px at -10% 110%,rgba(25,113,194,.07),transparent 60%),
-  var(--paper)}
+.stage{position:relative;flex:1 1 auto;min-height:0;background:var(--paper)}
 .canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .canvas:active{cursor:grabbing}
-.zone rect{fill:rgba(28,26,21,.025);stroke:rgba(28,26,21,.2);stroke-dasharray:5 6;stroke-width:1.2}
+.zone rect{fill:rgba(28,26,21,.02);stroke:rgba(28,26,21,.28);stroke-dasharray:5 6;stroke-width:1}
 .zone text{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:2.4px;fill:rgba(28,26,21,.45)}
 .node{cursor:grab;outline:none}
 .node:active{cursor:grabbing}
-.node:focus-visible .node-shadow{opacity:1}
+.node:focus-visible{filter:drop-shadow(0 0 0 var(--accent)) drop-shadow(2.5px 2.5px 0 var(--accent))}
+.node-icon{font-family:var(--sans);font-size:13px;text-anchor:middle;opacity:.55;pointer-events:none}
+@keyframes pulse-ring{from{opacity:.95;transform:scale(.985)}to{opacity:.25;transform:scale(1.03)}}
+body.motion-on .pulse-ring{animation:pulse-ring .7s ease-out both;transform-origin:center;transform-box:fill-box}
+.edge{transition:opacity .18s ease}
 .node-label{font-family:var(--serif);font-size:19px;font-weight:600;text-anchor:middle;pointer-events:none}
 .node-sub{font-family:var(--sans);font-size:10.5px;font-weight:600;letter-spacing:1.4px;text-anchor:middle;opacity:.62;pointer-events:none}
-.edge-label rect{fill:var(--paper);stroke:rgba(28,26,21,.25)}
+.edge-label rect{fill:var(--paper);stroke:rgba(28,26,21,.25);stroke-width:1}
 .edge-label text{font-family:var(--sans);font-size:11px;font-weight:600;fill:var(--ink);text-anchor:middle}
 .inline-edit{width:100%;height:38px;background:transparent;border:none;border-bottom:2px dashed currentColor;font-family:var(--serif);font-size:19px;font-weight:600;text-align:center;outline:none;padding:0 2px}
 @keyframes node-in{from{opacity:0;transform:scale(.86) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
@@ -132,8 +133,8 @@ body.motion-on .inspector{animation:insp-in .28s cubic-bezier(.2,.8,.2,1) both}
   .ghost-btn[aria-pressed]{display:none}
   .export-btn{padding:0 14px;min-height:40px}
   .toolbar{left:50%;right:auto;top:auto;bottom:12px;transform:translateX(-50%);flex-direction:row;padding:5px;max-width:calc(100vw - 16px);overflow-x:auto}
-  .tool{flex-direction:column;gap:2px;padding:6px 9px;min-height:52px;min-width:54px;justify-content:center}
-  .tool-label{font-size:10.5px;white-space:nowrap}
+  .tool{flex-direction:column;gap:2px;padding:6px 4px;min-height:52px;min-width:47px;justify-content:center}
+  .tool-label{font-size:9.5px;white-space:nowrap}
   .tool-icon{font-size:17px}
   .zoombar{right:12px;bottom:86px}
   .zoombar button{min-width:44px;min-height:44px}

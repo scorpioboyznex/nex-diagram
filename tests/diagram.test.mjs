@@ -18,8 +18,13 @@ test('templates are rich: >=6 nodes, shapes and edge labels present', () => {
     assert.ok(s.edges.some(e => e.label), t.id + ' edge labels');
     assert.ok(s.nodes.every(n => n.sub), t.id + ' two-level labels'); }
 });
-test('default architecture is dense', () => { const s = templateState(TEMPLATES[0]);
-  assert.ok(s.nodes.length >= 14); assert.ok(s.zones.length >= 3); });
+test('default architecture is a 9-12 node hero with one accent', () => { const s = templateState(TEMPLATES[0]);
+  assert.ok(s.nodes.length >= 9 && s.nodes.length <= 12); assert.ok(s.zones.length >= 3);
+  assert.ok(s.nodes.filter(n => n.tone === 'accent').length <= 1);
+  assert.ok(s.edges.filter(e => e.main).length >= 5); });
+test('every template keeps accent discipline', () => {
+  for (const t of TEMPLATES) { const s = templateState(t);
+    assert.ok(s.nodes.filter(n => n.tone === 'accent').length <= 2, t.id); } });
 test('mermaid shapes + labels parse', () => {
   const s = parseMermaid('graph TD\n A[User] --> B{Valid?}\n B -->|yes| C[(DB)]');
   assert.equal(s.nodes.find(n => n.id === 'B').shape, 'diamond');
@@ -28,6 +33,24 @@ test('mermaid shapes + labels parse', () => {
 test('edge geometry curves and export carries shapes', () => {
   const s = templateState(TEMPLATES[0]);
   assert.ok(edgeGeom(s.nodes[0], s.nodes[1]).d.includes('C'));
-  assert.ok(shapeSVG(s.nodes[9], '#fff', '#000').includes('polygon'));
+  assert.ok(shapeSVG(s.nodes.find(n => n.shape === 'diamond'), '#fff', '#000').includes('polygon'));
   const svg = toSVG(s); assert.ok(svg.includes('API Gateway')); assert.ok(svg.includes('POST /cart'));
-  assert.ok(bbox(s).w > 1000); });
+  assert.ok(bbox(s).w > 900); });
+
+import { tracePath, pathForNode, cubicPoint, shareCardSVG, snap4, edgeGeom as eg2 } from '../lib/diagram.mjs';
+test('trace walks the flagged main path in order', () => { const s = templateState(TEMPLATES[0]);
+  const path = tracePath(s);
+  assert.ok(path.length >= 5);
+  for (let i = 1; i < path.length; i++) assert.equal(path[i].from, path[i-1].to); });
+test('trace falls back to longest path without flags', () => { const s = templateState(TEMPLATES[1]);
+  const path = tracePath(s); assert.ok(path.length >= 4);
+  for (let i = 1; i < path.length; i++) assert.equal(path[i].from, path[i-1].to); });
+test('pathForNode covers route through a node', () => { const s = templateState(TEMPLATES[0]);
+  const gw = s.nodes.find(n => n.label === 'API Gateway');
+  const ids = pathForNode(s, gw.id); assert.ok(ids.size >= 4); });
+test('share card is 1200x630 and cubic endpoints land', () => { const s = templateState(TEMPLATES[0]);
+  const card = shareCardSVG(s); assert.ok(card.includes('width="1200"')); assert.ok(card.includes('height="630"'));
+  const g = eg2(s.nodes[0], s.nodes[1]);
+  assert.ok(Math.abs(cubicPoint(g, 0).x - g.p1.x) < 0.01);
+  assert.ok(Math.abs(cubicPoint(g, 1).x - g.p2.x) < 0.01);
+  assert.equal(snap4(13), 12); assert.equal(snap4(15), 16); });

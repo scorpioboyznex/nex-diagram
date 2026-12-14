@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 // @ts-ignore plain mjs core
-import { TEMPLATES, TONES, PAPER, INK, templateState, parseMermaid, contrast, toSVG, toHTML, toDrawio, nextId, edgeGeom, shapeSVG, nodeW, nodeH, bbox } from "../lib/diagram.mjs";
+import { TEMPLATES, TONES, PAPER, INK, templateState, parseMermaid, contrast, toSVG, toHTML, toDrawio, nextId, edgeGeom, shapeSVG, nodeW, nodeH, bbox, tracePath, pathForNode, cubicPoint, shareCardSVG, snap4, iconFor } from "../lib/diagram.mjs";
 
 type NodeT = { id: string; label: string; sub: string; x: number; y: number; shape: string; tone: string; w: number };
-type EdgeT = { id: string; from: string; to: string; label: string; dashed?: boolean };
+type EdgeT = { id: string; from: string; to: string; label: string; dashed?: boolean; main?: boolean };
 type ZoneT = { label: string; x: number; y: number; w: number; h: number };
 type State = { nodes: NodeT[]; edges: EdgeT[]; zones: ZoneT[] };
 type Panel = "templates" | "brand" | "mermaid" | null;
@@ -45,6 +45,9 @@ export default function Page() {
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const [mermaid, setMermaid] = useState("graph TD\n  A[User] --> B[App]\n  B --> C{Valid?}\n  C -->|yes| D[(Database)]\n  C -->|no| B");
   const [notice, setNotice] = useState("");
+  const [hover, setHover] = useState<string | null>(null);
+  const [play, setPlay] = useState<{ on: boolean; t: number }>({ on: false, t: 0 }); // t = edges walked, fractional
+  const playRef = useRef(play); playRef.current = play;
   const wrapRef = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragRef = useRef<any>(null);
@@ -124,8 +127,7 @@ export default function Page() {
     const cx = r ? (r.width / 2 - view.x) / view.k : 400;
     const cy = r ? (r.height / 2 - view.y) / view.k : 300;
     const id = nextId("n");
-    const tones = ["sky", "sage", "butter", "lilac", "clay", "paper"];
-    setState(s => ({ ...s, nodes: [...s.nodes, { id, label: "New node", sub: "double-click to rename", x: cx - 95, y: cy - 36, shape: "rect", tone: tones[s.nodes.length % tones.length], w: 190 }] }));
+    setState(s => ({ ...s, nodes: [...s.nodes, { id, label: "New node", sub: "double-click to rename", x: snap4(cx - 96), y: snap4(cy - 36), shape: "rect", tone: "paper", w: 192 }] }));
     setSel(id); setEditing(id);
   }
   function deleteSel() {
@@ -152,6 +154,130 @@ export default function Page() {
     };
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     setNotice("PNG exported — check your downloads.");
+  }
+
+  // ---- Play/trace: a packet walks the main path, node to node ----
+  const trace = useMemo<EdgeT[]>(() => tracePath(state), [state]);
+  const hoverPath = useMemo(() => hover ? pathForNode(state, hover) : null, [state, hover]);
+  useEffect(() => {
+    if (!play.on || !motion) return;
+    let raf = 0; let last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000; last = now;
+      const next = playRef.current.t + dt / 0.85; // ~0.85s per hop
+      if (next >= trace.length) { setPlay({ on: false, t: trace.length }); return; }
+      setPlay({ on: true, t: next });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [play.on, motion, trace.length]);
+  function togglePlay() {
+    if (!trace.length) { setNotice("Connect a few nodes first — Play walks the main path."); return; }
+    if (!motion) { // reduced motion: step through, no animation
+      setPlay(p => ({ on: false, t: p.t >= trace.length ? 1 : Math.floor(p.t) + 1 }));
+      return;
+    }
+    setPlay(p => p.on ? { ...p, on: false } : { on: true, t: p.t >= trace.length ? 0 : p.t });
+  }
+  const playEdgeIdx = Math.min(Math.floor(play.t), trace.length - 1);
+  const playEdge = trace.length && play.t > 0 ? trace[playEdgeIdx] : null;
+  const playFrac = play.t - Math.floor(play.t);
+  const packet = playEdge && byId[playEdge.from] && byId[playEdge.to]
+    ? cubicPoint(edgeGeom(byId[playEdge.from], byId[playEdge.to]), play.t >= trace.length ? 1 : playFrac) : null;
+  const pulseNode = playEdge && (playFrac > 0.82 || play.t >= trace.length) ? playEdge.to : null;
+
+  function exportShareCard() {
+    const svg = shareCardSVG(state, accent);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
+      c.getContext("2d")!.drawImage(img, 0, 0, 1200, 630);
+      c.toBlob(bl => bl && download("nex-diagram-share.png", bl), "image/png");
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    setNotice("Share card 1200×630 exported.");
+  }
+  function exportTraceVideo() {
+    const W = 1280, H = 720, b = bbox(state, 40);
+    const k = Math.min((W - 120) / b.w, (H - 150) / b.h);
+    const ox = (W - b.w * k) / 2 - b.x * k, oy = 84 + (H - 150 - b.h * k) / 2 - b.y * k;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d")!;
+    const mime = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm"].find(m => (window as any).MediaRecorder?.isTypeSupported?.(m));
+    if (!mime || !(c as any).captureStream) { setNotice("Trace video is not supported in this browser — share card still works."); return; }
+    const rec = new MediaRecorder((c as any).captureStream(30), { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+    const chunks: Blob[] = [];
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = () => download("nex-diagram-trace." + (mime.startsWith("video/mp4") ? "mp4" : "webm"), new Blob(chunks, { type: mime }));
+    const path = trace.length ? trace : state.edges.slice(0, 1);
+    const dur = Math.max(2.2, path.length * 0.85 + 0.8);
+    const draw = (t: number) => { // t in edges walked
+      ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(14, 14, W - 28, H - 28);
+      ctx.fillStyle = INK; ctx.font = "italic 600 34px Fraunces, Georgia, serif";
+      ctx.fillText("nex—diagram", 48, 62);
+      ctx.font = "600 13px Archivo, sans-serif"; ctx.fillStyle = "rgba(28,26,21,.6)";
+      ctx.textAlign = "right"; ctx.fillText("AI DRAFTS IT · YOU DRAG IT INTO SHAPE", W - 48, 58); ctx.textAlign = "left";
+      ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
+      for (const z of state.zones || []) {
+        ctx.strokeStyle = "rgba(28,26,21,.28)"; ctx.setLineDash([5, 6]); ctx.lineWidth = 1 / k;
+        ctx.strokeRect(z.x, z.y, z.w, z.h); ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(28,26,21,.45)"; ctx.font = "700 11px Archivo, sans-serif";
+        ctx.fillText(z.label.toUpperCase(), z.x + 14, z.y + 24);
+      }
+      state.edges.forEach(e => {
+        const a = byId[e.from], bb = byId[e.to]; if (!a || !bb) return;
+        const g = edgeGeom(a, bb); const idx = path.indexOf(e);
+        const done = idx >= 0 && t >= idx + 1, live = idx >= 0 && t > idx && t < idx + 1;
+        ctx.strokeStyle = done || live || e.main ? accent : "rgba(28,26,21,.45)";
+        ctx.lineWidth = (done || live ? 3 : e.main ? 2.2 : 1.1) / Math.sqrt(k);
+        ctx.setLineDash(e.dashed ? [6, 6] : []);
+        ctx.beginPath(); ctx.moveTo(g.p1.x, g.p1.y);
+        ctx.bezierCurveTo(g.c1.x, g.c1.y, g.c2.x, g.c2.y, g.p2.x, g.p2.y); ctx.stroke(); ctx.setLineDash([]);
+        if (e.label) { ctx.fillStyle = "rgba(28,26,21,.75)"; ctx.font = "600 12px Archivo, sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(e.label, g.mid.x, g.mid.y - 6); ctx.textAlign = "left"; }
+      });
+      for (const n of state.nodes) {
+        const tone = (TONES as any)[n.tone] || TONES.paper; const w = nodeW(n), h = nodeH(n);
+        const arrived = path.some((e, i) => e.to === n.id && t >= i + 0.85);
+        ctx.fillStyle = n.tone === "accent" ? accent : tone.fill;
+        ctx.strokeStyle = arrived ? accent : INK; ctx.lineWidth = (arrived ? 2.6 : 1) / Math.sqrt(k);
+        ctx.beginPath();
+        if (n.shape === "pill") ctx.roundRect(n.x, n.y, w, h, h / 2);
+        else if (n.shape === "diamond") { ctx.moveTo(n.x + w / 2, n.y); ctx.lineTo(n.x + w, n.y + h / 2); ctx.lineTo(n.x + w / 2, n.y + h); ctx.lineTo(n.x, n.y + h / 2); ctx.closePath(); }
+        else if (n.shape === "db") ctx.ellipse(n.x + w / 2, n.y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+        else ctx.roundRect(n.x, n.y, w, h, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = tone.ink; ctx.textAlign = "center";
+        ctx.font = "600 18px Fraunces, Georgia, serif";
+        ctx.fillText(n.label, n.x + w / 2, n.y + h / 2 + (n.sub ? -2 : 6));
+        if (n.sub) { ctx.globalAlpha = .62; ctx.font = "600 10px Archivo, sans-serif";
+          ctx.fillText(n.sub.toUpperCase(), n.x + w / 2, n.y + h / 2 + 18); ctx.globalAlpha = 1; }
+        ctx.textAlign = "left";
+      }
+      if (t > 0 && t < path.length) {
+        const e = path[Math.floor(t)]; const g = edgeGeom(byId[e.from], byId[e.to]);
+        const pt = cubicPoint(g, t - Math.floor(t));
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(pt.x, pt.y, 9 / Math.sqrt(k), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = PAPER; ctx.lineWidth = 2.5 / Math.sqrt(k); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle = "rgba(28,26,21,.65)"; ctx.font = "600 14px Archivo, sans-serif";
+      ctx.fillText("Free diagram editor — no upload, no account", 48, H - 34);
+      ctx.fillStyle = accent; ctx.font = "700 14px Archivo, sans-serif"; ctx.textAlign = "right";
+      ctx.fillText("nex-diagram.vercel.app", W - 48, H - 34); ctx.textAlign = "left";
+    };
+    draw(0); rec.start();
+    setNotice("Recording the trace…");
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      const el = (now - t0) / 1000;
+      draw(Math.min(path.length, Math.max(0, (el - 0.4) / 0.85)));
+      if (el < dur) requestAnimationFrame(frame);
+      else { draw(path.length); setTimeout(() => { rec.stop(); setNotice("Trace video exported — check your downloads."); }, 250); }
+    };
+    requestAnimationFrame(frame);
   }
 
   // ---- pointer handling: node drag, background pan, pinch zoom ----
@@ -193,7 +319,7 @@ export default function Page() {
     const d = dragRef.current; if (!d) return;
     const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
     if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
-    if (d.kind === "node") moveNode(d.id, d.nx + dx / view.k, d.ny + dy / view.k);
+    if (d.kind === "node") moveNode(d.id, snap4(d.nx + dx / view.k), snap4(d.ny + dy / view.k));
     else setView(v => ({ ...v, x: d.vx + dx, y: d.vy + dy }));
   }
   function onPointerUp(e: React.PointerEvent) {
@@ -235,6 +361,8 @@ export default function Page() {
                 <button role="menuitem" onClick={() => { download("nex-diagram.svg", toSVG(state, accent), "image/svg+xml"); setExportOpen(false); }}>SVG <span>vector</span></button>
                 <button role="menuitem" onClick={() => { download("nex-diagram.html", toHTML(state, accent), "text/html"); setExportOpen(false); }}>HTML <span>standalone page</span></button>
                 <button role="menuitem" onClick={() => { download("nex-diagram.drawio", toDrawio(state), "application/xml"); setExportOpen(false); }}>drawio <span>diagrams.net</span></button>
+                <button role="menuitem" onClick={() => { exportShareCard(); setExportOpen(false); }}>Share card <span>1200×630 PNG</span></button>
+                <button role="menuitem" onClick={() => { exportTraceVideo(); setExportOpen(false); }}>Trace video <span>packet walks the path</span></button>
               </div>
             )}
           </div>
@@ -269,16 +397,21 @@ export default function Page() {
             {state.edges.map((e, i) => {
               const a = byId[e.from], b = byId[e.to]; if (!a || !b) return null;
               const g = edgeGeom(a, b);
-              const hot = sel === e.from || sel === e.to;
+              const tIdx = trace.indexOf(e);
+              const traced = tIdx >= 0 && play.t >= tIdx + 1;
+              const tracing = tIdx >= 0 && play.t > tIdx && play.t < tIdx + 1;
+              const hot = sel === e.from || sel === e.to || (hoverPath ? hoverPath.has(e.id) : false);
+              const dim = hoverPath && !hoverPath.has(e.id);
+              const acc = traced || tracing || e.main || hot;
               return (
-                <g key={e.id} className="edge" style={{ animationDelay: `${0.25 + i * 0.05}s` }}>
-                  <path d={g.d} fill="none" stroke={hot ? accent : "rgba(28,26,21,.5)"}
-                    strokeWidth={hot ? 2.6 : 1.7} strokeDasharray={e.dashed ? "6 6" : undefined}
-                    markerEnd={hot ? "url(#arr-acc)" : "url(#arr)"} pathLength={1} />
+                <g key={e.id} className="edge" opacity={dim ? 0.22 : 1} style={{ animationDelay: `${0.25 + i * 0.05}s` }}>
+                  <path d={g.d} fill="none" stroke={acc ? accent : "rgba(28,26,21,.5)"}
+                    strokeWidth={traced || tracing ? 3 : e.main ? 2.4 : hot ? 2 : 1.1} strokeDasharray={e.dashed ? "6 6" : undefined}
+                    markerEnd={acc ? "url(#arr-acc)" : "url(#arr)"} pathLength={1} />
                   {e.label ? (
                     <g className="edge-label">
-                      <rect x={g.mid.x - e.label.length * 3.6 - 7} y={g.mid.y - 10} width={e.label.length * 7.2 + 14} height={20} rx={10} />
-                      <text x={g.mid.x} y={g.mid.y + 4}>{e.label}</text>
+                      <rect x={g.mid.x - e.label.length * 3.6 - 7} y={g.mid.y - 10 + (e.dashed ? 26 : 0)} width={e.label.length * 7.2 + 14} height={20} rx={10} />
+                      <text x={g.mid.x} y={g.mid.y + 4 + (e.dashed ? 26 : 0)}>{e.label}</text>
                     </g>
                   ) : null}
                 </g>
@@ -295,17 +428,18 @@ export default function Page() {
                   tabIndex={0} role="button"
                   aria-label={`Node ${n.label}${n.sub ? ", " + n.sub : ""}. Enter to edit, arrow keys to move.`}
                   onPointerDown={e => { e.stopPropagation(); onPointerDown(e, n.id); }}
+                  onPointerEnter={() => setHover(n.id)} onPointerLeave={() => setHover(h => h === n.id ? null : h)}
                   onDoubleClick={() => setEditing(n.id)}
                   onKeyDown={e => {
-                    const step = e.shiftKey ? 20 : 5;
+                    const step = e.shiftKey ? 20 : 4;
                     if (e.key === "Enter") { e.preventDefault(); setSel(n.id); setEditing(n.id); }
                     else if (e.key.startsWith("Arrow")) { e.preventDefault(); moveNode(n.id, n.x + (e.key === "ArrowRight" ? step : e.key === "ArrowLeft" ? -step : 0), n.y + (e.key === "ArrowDown" ? step : e.key === "ArrowUp" ? -step : 0)); }
                     else if (e.key === "Escape") { setSel(null); setEditing(null); setConnectFrom(null); }
                     else if ((e.key === "Delete" || e.key === "Backspace") && editing !== n.id) { e.preventDefault(); setSel(n.id); setTimeout(deleteSel, 0); }
                   }}>
-                  <g className="node-shadow" transform="translate(3 4)" opacity={isSel ? 0.9 : 0.38}
-                    dangerouslySetInnerHTML={{ __html: shapeSVG(n, isSel ? accent : "rgba(28,26,21,.85)", "transparent", 0) }} />
-                  <g dangerouslySetInnerHTML={{ __html: shapeSVG(n, fill, INK, isSel ? 2.6 : 1.6) }} />
+                  {pulseNode === n.id && <rect className="pulse-ring" x={n.x - 7} y={n.y - 7} width={w + 14} height={h + 14} rx={10} fill="none" stroke={accent} strokeWidth={2} />}
+                  <g dangerouslySetInnerHTML={{ __html: shapeSVG(n, fill, isSel ? accent : INK, isSel ? 2.2 : 1) }} />
+                  <text className="node-icon" x={n.x + 15} y={n.y + 25} fill={t.ink}>{iconFor(n.shape)}</text>
                   {editing === n.id ? (
                     <foreignObject x={n.x + 8} y={n.y + h / 2 - 34} width={w - 16} height={40}>
                       <input className="inline-edit" aria-label="Node label" autoFocus value={n.label}
@@ -323,10 +457,17 @@ export default function Page() {
                 </g>
               );
             })}
+            {packet && (
+              <g className="packet" pointerEvents="none">
+                <circle cx={packet.x} cy={packet.y} r={13} fill={accent} opacity={0.22} />
+                <circle cx={packet.x} cy={packet.y} r={7.5} fill={accent} stroke={PAPER} strokeWidth={2.5} />
+              </g>
+            )}
           </g>
         </svg>
 
         <nav className="toolbar" aria-label="Editor tools">
+          {toolBtn(play.on ? "Pause" : play.t > 0 && play.t < trace.length ? "Resume" : "Play trace", play.on ? "❚❚" : "▶", togglePlay, { active: play.on, pressed: play.on, title: "Walk a packet along the main path" })}
           {toolBtn("Templates", "▦", () => setPanel(p => p === "templates" ? null : "templates"), { active: panel === "templates", pressed: panel === "templates" })}
           {toolBtn("Add node", "+", addNode)}
           {toolBtn(connectFrom ? "Pick target…" : "Connect", "↗", () => {
@@ -345,8 +486,8 @@ export default function Page() {
           <button aria-label="Zoom in" onClick={() => { const r = wrapRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25); }}>+</button>
         </div>
 
-        <p className="mobile-hint">Drag the paper to pan · pinch to zoom · double-tap a node to rename</p>
-        <p className="hint">Drag nodes · double-click renames · drag the paper to pan · scroll or pinch to zoom · autosaves on this device</p>
+        <p className="mobile-hint">Pan · pinch to zoom · double-tap renames</p>
+        <p className="hint">▶ Play trace walks the main path · hover a node to see its route · drag nodes, double-click renames · autosaves on this device</p>
         {notice && <div className="notice" role="status">{notice}</div>}
 
         {panel === "templates" && (
