@@ -11,7 +11,9 @@
 [![Free](https://img.shields.io/badge/free-no%20upload%20%C2%B7%20no%20account-00ffb0?style=for-the-badge)](#)
 [![Stars](https://img.shields.io/github/stars/scorpioboyznex/nex-diagram?style=for-the-badge&color=ffd60a)](https://github.com/scorpioboyznex/nex-diagram/stargazers)
 
-![demo](docs/demo.gif)
+![nex-diagram hero — AI drafts the diagram, you drag it into shape](docs/screenshot-hero.png)
+
+![nex-diagram editor — the desk](docs/screenshot-editor.png)
 
 </div>
 
@@ -21,7 +23,7 @@
 npx degit scorpioboyznex/nex-diagram nex-diagram && cd nex-diagram && npm install && npm run dev
 ```
 
-Or just open the live app — everything runs locally in your browser.
+Live: https://nex-diagram.vercel.app — or run it yourself; — everything runs locally in your browser.
 
 ## Why
 
