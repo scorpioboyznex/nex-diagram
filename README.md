@@ -11,9 +11,9 @@
 [![Free](https://img.shields.io/badge/free-no%20upload%20%C2%B7%20no%20account-00ffb0?style=for-the-badge)](#)
 [![Stars](https://img.shields.io/github/stars/scorpioboyznex/nex-diagram?style=for-the-badge&color=ffd60a)](https://github.com/scorpioboyznex/nex-diagram/stargazers)
 
-![nex-diagram hero — AI drafts the diagram, you drag it into shape](docs/screenshot-hero.png)
+![nex-diagram — opens straight onto the canvas, a 16-node architecture you can drag](docs/screenshot-editor.png)
 
-![nex-diagram editor — the desk](docs/screenshot-editor.png)
+![nex-diagram — ten templates as visual thumbnails, not a text list](docs/screenshot-templates.png)
 
 </div>
 
@@ -31,14 +31,15 @@ AI diagram skills generate beautiful **static** diagrams. The moment you want to
 
 ## Features
 
-- **Drag-node canvas** — SVG editor, pointer + keyboard (Enter edits, arrows move, Escape deselects)
-- **Inline label editing** — double-click any node
-- **10 templates** — architecture, flowchart, sequence, ER, swimlane, timeline, funnel, mind map, org chart, state machine
-- **Mermaid import** — paste `graph TD` source, get an editable diagram
-- **Brand token panel** — one accent color, live WCAG contrast check
-- **Export** — PNG, SVG, standalone HTML, drawio
+- **Canvas-first** — no landing page; the first screen is a full-viewport editor with a real 16-node architecture already on it, ready to drag
+- **Drag, pan, zoom** — pointer + touch (pinch included) + keyboard (Enter edits, arrows move, Escape deselects)
+- **Inline label editing** — double-click any node; shape and colour from the selection bar
+- **10 templates with content** — architecture, flowchart, sequence, ER, swimlane, timeline, funnel, mind map, org chart, state machine; visual thumbnails, two-level labels, labelled curved edges
+- **Mermaid import** — paste `graph TD` source (diamonds, databases and edge labels included), get an editable diagram
+- **Brand token panel** — one accent color, live WCAG contrast check against the paper
+- **Export** — PNG (2×), SVG, standalone HTML, drawio — shapes and edge labels survive the trip
 - **Private by design** — no upload, no account, autosave to localStorage only
-- **Accessible** — motion Pause/Resume gate, `prefers-reduced-motion`, mobile 375px clean
+- **Accessible** — motion Pause/Resume gate, `prefers-reduced-motion`, self-hosted fonts, mobile 375px canvas-first
 
 ## Sister tools
 
