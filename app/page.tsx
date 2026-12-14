@@ -23,9 +23,9 @@ function Thumb({ t }: { t: any }) {
   return (
     <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} aria-hidden="true" className="thumb-svg">
       {s.edges.map((e: EdgeT) => { const a = byId[e.from], c = byId[e.to]; if (!a || !c) return null;
-        return <path key={e.id} d={edgeGeom(a, c).d} fill="none" stroke="rgba(28,26,21,.45)" strokeWidth={b.w / 130} />; })}
+        return <path key={e.id} d={edgeGeom(a, c).d} fill="none" stroke="rgba(120,190,255,.45)" strokeWidth={b.w / 130} />; })}
       {s.nodes.map((n: NodeT) => (
-        <g key={n.id} dangerouslySetInnerHTML={{ __html: shapeSVG(n, ((TONES as any)[n.tone] || TONES.paper).fill, INK, b.w / 220) }} />
+        <g key={n.id} dangerouslySetInnerHTML={{ __html: shapeSVG(n, n.tone === "accent" ? "#00d4ff" : ((TONES as any)[n.tone] || TONES.paper).fill, "rgba(110,190,255,.6)", b.w / 220) }} />
       ))}
     </svg>
   );
@@ -33,7 +33,7 @@ function Thumb({ t }: { t: any }) {
 
 export default function Page() {
   const [state, setState] = useState<State>(() => templateState(TEMPLATES[0]));
-  const [accent, setAccent] = useState("#e4572e");
+  const [accent, setAccent] = useState("#00d4ff");
   const [sel, setSel] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [activeTpl, setActiveTpl] = useState<string>(TEMPLATES[0].id);
@@ -68,11 +68,12 @@ export default function Page() {
     const leftInset = r.width > 760 ? 152 : 0;
     const availW = r.width - leftInset;
     let k = Math.min(availW / b.w, r.height / b.h, 1.18);
-    if (r.width <= 760 && !whole) {
-      // Phone: start readable on the middle of the diagram, pan/pinch for the rest.
-      k = Math.max(k, 0.75);
-      const fx = b.x + (r.width / k) / 2 - 6, fy = b.y + b.h * 0.5; // left edge aligned: cropped right side reads as 'pan me', not broken
-      setView({ k, x: r.width / 2 - fx * k, y: r.height / 2 - fy * k });
+    if (r.width <= 760) {
+      // Phone first paint: whole diagram fits, nothing cropped, centred in
+      // the space between the hint pill and the thumb toolbar.
+      const top = 58;
+      k = Math.min((r.width - 16) / b.w, 1.18);
+      setView({ k, x: (r.width - b.w * k) / 2 - b.x * k, y: top - b.y * k });
       return;
     }
     setView({ k, x: leftInset + (availW - b.w * k) / 2 - b.x * k, y: (r.height - b.h * k) / 2 - b.y * k });
@@ -97,7 +98,7 @@ export default function Page() {
     try {
       const saved = localStorage.getItem("nex-diagram-state-v2");
       if (saved) { const s = JSON.parse(saved); if (s.nodes?.length) { setState(s); setActiveTpl(""); setLoadId(v => v + 1); } }
-      const a = localStorage.getItem("nex-diagram-accent"); if (a) setAccent(a);
+      const a = localStorage.getItem("nex-diagram-accent"); if (a && a !== "#e4572e") setAccent(a); // old vermilion default migrates to brand cyan
       const m = localStorage.getItem("nex-diagram-motion");
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       setMotion(m === null ? !reduced : m === "on");
@@ -214,35 +215,35 @@ export default function Page() {
     const dur = Math.max(2.2, path.length * 0.85 + 0.8);
     const draw = (t: number) => { // t in edges walked
       ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(14, 14, W - 28, H - 28);
-      ctx.fillStyle = INK; ctx.font = "italic 600 34px Fraunces, Georgia, serif";
+      ctx.strokeStyle = "rgba(0,212,255,.55)"; ctx.lineWidth = 1.5; ctx.strokeRect(14, 14, W - 28, H - 28);
+      ctx.fillStyle = INK; ctx.font = "800 34px Archivo, sans-serif";
       ctx.fillText("nex—diagram", 48, 62);
-      ctx.font = "600 13px Archivo, sans-serif"; ctx.fillStyle = "rgba(28,26,21,.6)";
-      ctx.textAlign = "right"; ctx.fillText("AI DRAFTS IT · YOU DRAG IT INTO SHAPE", W - 48, 58); ctx.textAlign = "left";
+      ctx.font = "600 13px Archivo, sans-serif"; ctx.fillStyle = "rgba(140,205,255,.85)";
+      ctx.textAlign = "right"; ctx.fillText("SCORPIO BOYZ NEX · AI DRAFTS IT · YOU DRAG IT", W - 48, 58); ctx.textAlign = "left";
       ctx.save(); ctx.translate(ox, oy); ctx.scale(k, k);
       for (const z of state.zones || []) {
-        ctx.strokeStyle = "rgba(28,26,21,.28)"; ctx.setLineDash([5, 6]); ctx.lineWidth = 1 / k;
+        ctx.strokeStyle = "rgba(80,180,255,.32)"; ctx.setLineDash([5, 6]); ctx.lineWidth = 1 / k;
         ctx.strokeRect(z.x, z.y, z.w, z.h); ctx.setLineDash([]);
-        ctx.fillStyle = "rgba(28,26,21,.45)"; ctx.font = "700 11px Archivo, sans-serif";
+        ctx.fillStyle = "rgba(140,205,255,.7)"; ctx.font = "700 11px Archivo, sans-serif";
         ctx.fillText(z.label.toUpperCase(), z.x + 14, z.y + 24);
       }
       state.edges.forEach(e => {
         const a = byId[e.from], bb = byId[e.to]; if (!a || !bb) return;
         const g = edgeGeom(a, bb); const idx = path.indexOf(e);
         const done = idx >= 0 && t >= idx + 1, live = idx >= 0 && t > idx && t < idx + 1;
-        ctx.strokeStyle = done || live || e.main ? accent : "rgba(28,26,21,.45)";
+        ctx.strokeStyle = done || live || e.main ? accent : "rgba(120,190,255,.45)";
         ctx.lineWidth = (done || live ? 3 : e.main ? 2.2 : 1.1) / Math.sqrt(k);
         ctx.setLineDash(e.dashed ? [6, 6] : []);
         ctx.beginPath(); ctx.moveTo(g.p1.x, g.p1.y);
         ctx.bezierCurveTo(g.c1.x, g.c1.y, g.c2.x, g.c2.y, g.p2.x, g.p2.y); ctx.stroke(); ctx.setLineDash([]);
-        if (e.label) { ctx.fillStyle = "rgba(28,26,21,.75)"; ctx.font = "600 12px Archivo, sans-serif"; ctx.textAlign = "center";
+        if (e.label) { ctx.fillStyle = "rgba(207,232,255,.9)"; ctx.font = "600 12px Archivo, sans-serif"; ctx.textAlign = "center";
           ctx.fillText(e.label, g.mid.x, g.mid.y - 6); ctx.textAlign = "left"; }
       });
       for (const n of state.nodes) {
         const tone = (TONES as any)[n.tone] || TONES.paper; const w = nodeW(n), h = nodeH(n);
         const arrived = path.some((e, i) => e.to === n.id && t >= i + 0.85);
         ctx.fillStyle = n.tone === "accent" ? accent : tone.fill;
-        ctx.strokeStyle = arrived ? accent : INK; ctx.lineWidth = (arrived ? 2.6 : 1) / Math.sqrt(k);
+        ctx.strokeStyle = arrived ? accent : "rgba(110,190,255,.6)"; ctx.lineWidth = (arrived ? 2.6 : 1) / Math.sqrt(k);
         ctx.beginPath();
         if (n.shape === "pill") ctx.roundRect(n.x, n.y, w, h, h / 2);
         else if (n.shape === "diamond") { ctx.moveTo(n.x + w / 2, n.y); ctx.lineTo(n.x + w, n.y + h / 2); ctx.lineTo(n.x + w / 2, n.y + h); ctx.lineTo(n.x, n.y + h / 2); ctx.closePath(); }
@@ -250,7 +251,7 @@ export default function Page() {
         else ctx.roundRect(n.x, n.y, w, h, 4);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = tone.ink; ctx.textAlign = "center";
-        ctx.font = "600 18px Fraunces, Georgia, serif";
+        ctx.font = "700 18px Archivo, sans-serif";
         ctx.fillText(n.label, n.x + w / 2, n.y + h / 2 + (n.sub ? -2 : 6));
         if (n.sub) { ctx.globalAlpha = .62; ctx.font = "600 10px Archivo, sans-serif";
           ctx.fillText(n.sub.toUpperCase(), n.x + w / 2, n.y + h / 2 + 18); ctx.globalAlpha = 1; }
@@ -258,13 +259,22 @@ export default function Page() {
       }
       if (t > 0 && t < path.length) {
         const e = path[Math.floor(t)]; const g = edgeGeom(byId[e.from], byId[e.to]);
-        const pt = cubicPoint(g, t - Math.floor(t));
-        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(pt.x, pt.y, 9 / Math.sqrt(k), 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = PAPER; ctx.lineWidth = 2.5 / Math.sqrt(k); ctx.stroke();
+        const frac = t - Math.floor(t);
+        for (let i = 6; i >= 1; i--) { // light trail behind the packet
+          const tp = cubicPoint(g, Math.max(0, frac - i * 0.045));
+          ctx.globalAlpha = 0.32 - i * 0.045; ctx.fillStyle = accent;
+          ctx.beginPath(); ctx.arc(tp.x, tp.y, (10 - i) / Math.sqrt(k), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        const pt = cubicPoint(g, frac);
+        ctx.shadowColor = accent; ctx.shadowBlur = 22;
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(pt.x, pt.y, 10 / Math.sqrt(k), 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#eaf6ff"; ctx.lineWidth = 2.5 / Math.sqrt(k); ctx.stroke();
       }
       ctx.restore();
-      ctx.fillStyle = "rgba(28,26,21,.65)"; ctx.font = "600 14px Archivo, sans-serif";
-      ctx.fillText("Free diagram editor — no upload, no account", 48, H - 34);
+      ctx.fillStyle = "rgba(157,185,221,.9)"; ctx.font = "600 14px Archivo, sans-serif";
+      ctx.fillText("Free diagram editor — Silent. Loyal. Next.", 48, H - 34);
       ctx.fillStyle = accent; ctx.font = "700 14px Archivo, sans-serif"; ctx.textAlign = "right";
       ctx.fillText("nex-diagram.vercel.app", W - 48, H - 34); ctx.textAlign = "left";
     };
@@ -348,7 +358,7 @@ export default function Page() {
 
       <header className="masthead">
         <div className="wordmark">nex<em>—</em>diagram</div>
-        <p className="caption">AI drafts the diagram — <b>you drag it into shape.</b> Free, no upload, no account.</p>
+        <p className="caption">🦂 Scorpio Boyz Nex · Silent. Loyal. Next. — AI drafts, <b>you drag it into shape.</b></p>
         <div className="mast-actions">
           <button className="ghost-btn" onClick={() => setMotion(m => !m)} aria-pressed={motion}>{motion ? "Pause motion" : "Resume motion"}</button>
           <a className="ghost-btn" href="https://github.com/scorpioboyznex/nex-diagram" target="_blank" rel="noreferrer">GitHub ↗</a>
@@ -377,10 +387,10 @@ export default function Page() {
           <defs>
             <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"
               patternTransform={`translate(${view.x % (26 * view.k)} ${view.y % (26 * view.k)}) scale(${view.k})`}>
-              <circle cx="1.4" cy="1.4" r="1.4" fill="rgba(28,26,21,.16)" />
+              <circle cx="1.4" cy="1.4" r="1.4" fill="rgba(80,180,255,.22)" />
             </pattern>
             <marker id="arr" markerWidth="10" markerHeight="10" refX="7.5" refY="3.5" orient="auto">
-              <path d="M0,0 L8,3.5 L0,7 Z" fill="rgba(28,26,21,.65)" />
+              <path d="M0,0 L8,3.5 L0,7 Z" fill="rgba(140,205,255,.8)" />
             </marker>
             <marker id="arr-acc" markerWidth="10" markerHeight="10" refX="7.5" refY="3.5" orient="auto">
               <path d="M0,0 L8,3.5 L0,7 Z" fill={accent} />
@@ -405,7 +415,8 @@ export default function Page() {
               const acc = traced || tracing || e.main || hot;
               return (
                 <g key={e.id} className="edge" opacity={dim ? 0.22 : 1} style={{ animationDelay: `${0.25 + i * 0.05}s` }}>
-                  <path d={g.d} fill="none" stroke={acc ? accent : "rgba(28,26,21,.5)"}
+                  {acc && <path d={g.d} fill="none" stroke={accent} strokeWidth={7} opacity={0.16} strokeLinecap="round" />}
+                  <path d={g.d} fill="none" stroke={acc ? accent : "rgba(120,190,255,.42)"}
                     strokeWidth={traced || tracing ? 3 : e.main ? 2.4 : hot ? 2 : 1.1} strokeDasharray={e.dashed ? "6 6" : undefined}
                     markerEnd={acc ? "url(#arr-acc)" : "url(#arr)"} pathLength={1} />
                   {e.label ? (
@@ -423,7 +434,7 @@ export default function Page() {
               const fill = n.tone === "accent" ? accent : t.fill;
               const isSel = sel === n.id;
               return (
-                <g key={`${loadId}-${n.id}`} className={"node" + (isSel ? " selected" : "") + (connectFrom === n.id ? " connect-src" : "")}
+                <g key={`${loadId}-${n.id}`} className={"node tone-" + n.tone + (isSel ? " selected" : "") + (connectFrom === n.id ? " connect-src" : "")}
                   style={{ animationDelay: `${i * 0.045}s`, transformOrigin: `${n.x + w / 2}px ${n.y + h / 2}px` }}
                   tabIndex={0} role="button"
                   aria-label={`Node ${n.label}${n.sub ? ", " + n.sub : ""}. Enter to edit, arrow keys to move.`}
@@ -438,7 +449,7 @@ export default function Page() {
                     else if ((e.key === "Delete" || e.key === "Backspace") && editing !== n.id) { e.preventDefault(); setSel(n.id); setTimeout(deleteSel, 0); }
                   }}>
                   {pulseNode === n.id && <rect className="pulse-ring" x={n.x - 7} y={n.y - 7} width={w + 14} height={h + 14} rx={10} fill="none" stroke={accent} strokeWidth={2} />}
-                  <g dangerouslySetInnerHTML={{ __html: shapeSVG(n, fill, isSel ? accent : INK, isSel ? 2.2 : 1) }} />
+                  <g dangerouslySetInnerHTML={{ __html: shapeSVG(n, fill, isSel || n.tone === "accent" ? accent : "rgba(110,190,255,.55)", isSel ? 2.2 : n.tone === "accent" ? 1.8 : 1) }} />
                   <text className="node-icon" x={n.x + 15} y={n.y + 25} fill={t.ink}>{iconFor(n.shape)}</text>
                   {editing === n.id ? (
                     <foreignObject x={n.x + 8} y={n.y + h / 2 - 34} width={w - 16} height={40}>
@@ -457,10 +468,14 @@ export default function Page() {
                 </g>
               );
             })}
-            {packet && (
+            {packet && playEdge && byId[playEdge.from] && byId[playEdge.to] && (
               <g className="packet" pointerEvents="none">
-                <circle cx={packet.x} cy={packet.y} r={13} fill={accent} opacity={0.22} />
-                <circle cx={packet.x} cy={packet.y} r={7.5} fill={accent} stroke={PAPER} strokeWidth={2.5} />
+                {[6, 5, 4, 3, 2, 1].map(i => {
+                  const tp = cubicPoint(edgeGeom(byId[playEdge.from], byId[playEdge.to]), Math.max(0, (play.t >= trace.length ? 1 : playFrac) - i * 0.045));
+                  return <circle key={i} cx={tp.x} cy={tp.y} r={11 - i} fill={accent} opacity={0.34 - i * 0.045} />;
+                })}
+                <circle cx={packet.x} cy={packet.y} r={20} fill={accent} opacity={0.18} />
+                <circle cx={packet.x} cy={packet.y} r={9.5} fill={accent} stroke="#eaf6ff" strokeWidth={2.5} />
               </g>
             )}
           </g>
@@ -487,6 +502,10 @@ export default function Page() {
         </div>
 
         <p className="mobile-hint">Pan · pinch to zoom · double-tap renames</p>
+        <div className="mobile-brand" aria-hidden="true">
+          <p className="mobile-brand-tag">Silent. Loyal. <span>Next.</span></p>
+          <p className="mobile-brand-sub">🦂 Scorpio Boyz Nex — tap Play trace, watch the packet walk the glowing path. Pinch to dive in.</p>
+        </div>
         <p className="hint">▶ Play trace walks the main path · hover a node to see its route · drag nodes, double-click renames · autosaves on this device</p>
         {notice && <div className="notice" role="status">{notice}</div>}
 
@@ -513,14 +532,14 @@ export default function Page() {
           <aside className="panel panel-right" aria-label="Brand token">
             <div className="panel-head"><h2>Your accent</h2>
               <button className="panel-close" aria-label="Close brand panel" onClick={() => setPanel(null)}>✕</button></div>
-            <p className="panel-note">One colour does the pointing: the selected node, its arrows, the Export button. Pick yours and we check it stays readable on the paper.</p>
+            <p className="panel-note">One colour does the pointing: the selected node, its arrows, the Export button. Pick yours and we check it stays readable on the deep navy.</p>
             <div className="ratio-row">
               <div className="ratio">{ratio.toFixed(2)}<small>:1</small></div>
-              <p>{ratio >= 4.5 ? "Passes WCAG AA for text on this paper." : ratio >= 3 ? "Fine for big shapes and arrows; small text in this colour would fail WCAG AA." : "Too pale on this paper — arrows would vanish. Go darker or richer."}<br />
+              <p>{ratio >= 4.5 ? "Passes WCAG AA for text on this navy." : ratio >= 3 ? "Fine for big shapes and arrows; small text in this colour would fail WCAG AA." : "Too dark on this navy — arrows would vanish. Go brighter."}<br />
               <span className="ratio-sub">vs ink {ratioInk.toFixed(2)}:1</span></p>
             </div>
             <div className="swatches">
-              {["#e4572e", "#c2255c", "#1971c2", "#0b7285", "#2b8a3e", "#e67700", "#6741d9", "#1c1a15"].map(c => (
+              {["#00d4ff", "#38bdf8", "#0090ff", "#2563eb", "#00ffb0", "#7c3aed", "#e8f3ff", "#0b3d91"].map(c => (
                 <button key={c} className="swatch" style={{ background: c }} aria-label={`Accent ${c}`}
                   aria-pressed={accent === c} onClick={() => setAccent(c)} />
               ))}

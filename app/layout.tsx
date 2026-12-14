@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f4efe3'/%3E%3Crect x='8' y='10' width='26' height='18' rx='5' fill='%23c3d9e8' stroke='%231c1a15' stroke-width='3'/%3E%3Crect x='30' y='36' width='26' height='18' rx='5' fill='%23e4572e' stroke='%231c1a15' stroke-width='3'/%3E%3Cpath d='M21 28 C21 42 43 30 43 36' fill='none' stroke='%231c1a15' stroke-width='3'/%3E%3C/svg%3E" />
+        <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050d21'/%3E%3Crect x='8' y='10' width='26' height='18' rx='5' fill='%230a1a38' stroke='%237fd8ff' stroke-width='3'/%3E%3Crect x='30' y='36' width='26' height='18' rx='5' fill='%2300d4ff' stroke='%2300d4ff' stroke-width='3'/%3E%3Cpath d='M21 28 C21 42 43 30 43 36' fill='none' stroke='%237fd8ff' stroke-width='3'/%3E%3C/svg%3E" />
       </head>
       <body>{children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "WebApplication", name: "nex-diagram", applicationCategory: "DesignApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, isAccessibleForFree: true }) }} />

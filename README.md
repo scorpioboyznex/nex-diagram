@@ -11,7 +11,7 @@
 [![Free](https://img.shields.io/badge/free-no%20upload%20%C2%B7%20no%20account-00ffb0?style=for-the-badge)](#)
 [![Stars](https://img.shields.io/github/stars/scorpioboyznex/nex-diagram?style=for-the-badge&color=ffd60a)](https://github.com/scorpioboyznex/nex-diagram/stargazers)
 
-![nex-diagram — opens straight onto the canvas: a 10-node architecture in editorial ink, one vermilion main path](docs/screenshot-editor.png)
+![nex-diagram — opens straight onto the canvas: a 10-node architecture in blue glowing cyberpunk, one cyan main path](docs/screenshot-editor.png)
 
 ![nex-diagram — ten templates as visual thumbnails, not a text list](docs/screenshot-templates.png)
 
@@ -32,13 +32,13 @@ AI diagram skills generate beautiful **static** diagrams. The moment you want to
 ## Features
 
 - **Canvas-first** — no landing page; the first screen is a full-viewport editor with a real architecture already on it, ready to drag
-- **Editorial ink** — paper, ink and one vermilion accent; hairlines, no pastel fills, no node shadows. Hierarchy comes from type and grouping
+- **Blue glowing cyberpunk** — Scorpio Boyz Nex identity: deep navy, one electric-cyan glow accent, quiet dark nodes with blue hairlines. Glow narrates the main path, never decorates everything
 - **Play trace** — press Play and a packet walks the main path node to node (pause/resume, reduced-motion steps instead); hover any node to light its route
 - **Drag, pan, zoom** — pointer + touch (pinch included) + keyboard (Enter edits, arrows move, Escape deselects)
 - **Inline label editing** — double-click any node; shape and colour from the selection bar
 - **10 templates with content** — architecture, flowchart, sequence, ER, swimlane, timeline, funnel, mind map, org chart, state machine; visual thumbnails, two-level labels, labelled curved edges
 - **Mermaid import** — paste `graph TD` source (diamonds, databases and edge labels included), get an editable diagram
-- **Brand token panel** — one accent color, live WCAG contrast check against the paper
+- **Brand token panel** — one accent color, live WCAG contrast check against the deep navy
 - **Export** — PNG (2×), SVG, standalone HTML, drawio, a 1200×630 share card, and a trace video (MP4/WebM) of the packet walking your diagram
 - **Private by design** — no upload, no account, autosave to localStorage only
 - **Accessible** — motion Pause/Resume gate, `prefers-reduced-motion`, self-hosted fonts, mobile 375px canvas-first
