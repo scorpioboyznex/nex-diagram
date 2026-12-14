@@ -71,9 +71,11 @@ export default function Page() {
     if (r.width <= 760) {
       // Phone first paint: whole diagram fits, nothing cropped, centred in
       // the space between the hint pill and the thumb toolbar.
-      const top = 58;
-      k = Math.min((r.width - 16) / b.w, 1.18);
-      setView({ k, x: (r.width - b.w * k) / 2 - b.x * k, y: top - b.y * k });
+      // Phone: start readable on the glowing heart (Gateway -> Checkout),
+      // pan/pinch for the rest — a 30% thumbnail sells nothing.
+      k = 0.68;
+      const fx = b.x + b.w * 0.56, fy = b.y + b.h * 0.4;
+      setView({ k, x: r.width / 2 - fx * k, y: (r.height - 150) / 2 - fy * k });
       return;
     }
     setView({ k, x: leftInset + (availW - b.w * k) / 2 - b.x * k, y: (r.height - b.h * k) / 2 - b.y * k });
@@ -358,7 +360,7 @@ export default function Page() {
 
       <header className="masthead">
         <div className="wordmark">nex<em>—</em>diagram</div>
-        <p className="caption">🦂 Scorpio Boyz Nex · Silent. Loyal. Next. — AI drafts, <b>you drag it into shape.</b></p>
+        <p className="caption">Scorpio Boyz Nex · Silent. Loyal. Next. — AI drafts, <b>you drag it into shape.</b></p>
         <div className="mast-actions">
           <button className="ghost-btn" onClick={() => setMotion(m => !m)} aria-pressed={motion}>{motion ? "Pause motion" : "Resume motion"}</button>
           <a className="ghost-btn" href="https://github.com/scorpioboyznex/nex-diagram" target="_blank" rel="noreferrer">GitHub ↗</a>
@@ -412,7 +414,7 @@ export default function Page() {
               const tracing = tIdx >= 0 && play.t > tIdx && play.t < tIdx + 1;
               const hot = sel === e.from || sel === e.to || (hoverPath ? hoverPath.has(e.id) : false);
               const dim = hoverPath && !hoverPath.has(e.id);
-              const acc = traced || tracing || e.main || hot;
+              const acc = traced || tracing || hot || (e.main && play.t === 0); // during Play, untraced main path stays dim until the packet lights it
               return (
                 <g key={e.id} className="edge" opacity={dim ? 0.22 : 1} style={{ animationDelay: `${0.25 + i * 0.05}s` }}>
                   {acc && <path d={g.d} fill="none" stroke={accent} strokeWidth={7} opacity={0.16} strokeLinecap="round" />}
@@ -472,7 +474,7 @@ export default function Page() {
               <g className="packet" pointerEvents="none">
                 {[6, 5, 4, 3, 2, 1].map(i => {
                   const tp = cubicPoint(edgeGeom(byId[playEdge.from], byId[playEdge.to]), Math.max(0, (play.t >= trace.length ? 1 : playFrac) - i * 0.045));
-                  return <circle key={i} cx={tp.x} cy={tp.y} r={11 - i} fill={accent} opacity={0.34 - i * 0.045} />;
+                  return <circle key={i} cx={tp.x} cy={tp.y} r={13 - i} fill={accent} opacity={0.5 - i * 0.06} />;
                 })}
                 <circle cx={packet.x} cy={packet.y} r={20} fill={accent} opacity={0.18} />
                 <circle cx={packet.x} cy={packet.y} r={9.5} fill={accent} stroke="#eaf6ff" strokeWidth={2.5} />
@@ -504,7 +506,7 @@ export default function Page() {
         <p className="mobile-hint">Pan · pinch to zoom · double-tap renames</p>
         <div className="mobile-brand" aria-hidden="true">
           <p className="mobile-brand-tag">Silent. Loyal. <span>Next.</span></p>
-          <p className="mobile-brand-sub">🦂 Scorpio Boyz Nex — tap Play trace, watch the packet walk the glowing path. Pinch to dive in.</p>
+          <p className="mobile-brand-sub">Tap Play trace — watch the packet walk the glowing path.</p>
         </div>
         <p className="hint">▶ Play trace walks the main path · hover a node to see its route · drag nodes, double-click renames · autosaves on this device</p>
         {notice && <div className="notice" role="status">{notice}</div>}
