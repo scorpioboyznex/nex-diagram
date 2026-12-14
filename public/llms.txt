@@ -1,0 +1,2 @@
+# nex-diagram
+Free open-source diagram editor in the browser: drag nodes, edit labels inline, 10 templates, Mermaid import, brand token with WCAG contrast check, export PNG/SVG/HTML/drawio. No upload, no account, autosave local. Companion editor inspired by cathrynlavery/diagram-design (MIT). By Scorpio Boyz Nex.

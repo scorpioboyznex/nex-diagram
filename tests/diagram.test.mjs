@@ -1,0 +1,12 @@
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { TEMPLATES, templateState, parseMermaid, contrast, toSVG, toHTML, toDrawio } from '../lib/diagram.mjs';
+test('10 templates with nodes+edges', () => { assert.equal(TEMPLATES.length, 10);
+  for (const t of TEMPLATES) { const s = templateState(t); assert.ok(s.nodes.length >= 4); assert.ok(s.edges.length >= 3); } });
+test('mermaid import parses nodes and edges', () => { const s = parseMermaid('graph TD\n A[User] --> B[App]\n B --> C[API]');
+  assert.equal(s.nodes.length, 3); assert.equal(s.edges.length, 2); assert.equal(s.nodes[0].label, 'User'); });
+test('contrast black/white = 21', () => assert.ok(Math.abs(contrast('#000000', '#ffffff') - 21) < 0.1));
+test('exports contain labels', () => { const s = templateState(TEMPLATES[0]);
+  assert.ok(toSVG(s).includes('Client')); assert.ok(toHTML(s).includes('<svg')); assert.ok(toDrawio(s).includes('mxGraphModel')); });
+test('svg escapes labels', () => { const s = { nodes: [{ id: 'n1', label: '<x>', sub: '', x: 0, y: 0 }], edges: [] };
+  assert.ok(!toSVG(s).includes('<x>')); });

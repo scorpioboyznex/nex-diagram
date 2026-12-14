@@ -1,0 +1,14 @@
+@import "tailwindcss";
+:root{--accent:#00c8ff}
+*{box-sizing:border-box}
+body{margin:0;background:#030714;color:#eaf6ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.nebula{position:fixed;inset:0;z-index:-1;background:radial-gradient(600px 400px at 15% 10%,rgba(0,90,255,.35),transparent 60%),radial-gradient(700px 500px at 85% 90%,rgba(0,200,255,.25),transparent 60%),#030714}
+body.motion-on .nebula{animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.08) translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.nebula{animation:none!important}}
+.glow{box-shadow:0 0 24px rgba(0,200,255,.35),inset 0 0 18px rgba(0,200,255,.08)}
+.btn{border:1px solid rgba(0,200,255,.55);background:rgba(0,60,140,.35);color:#dff4ff;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+.btn:hover{background:rgba(0,110,220,.45)}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.node{cursor:grab}
+.node:active{cursor:grabbing}
